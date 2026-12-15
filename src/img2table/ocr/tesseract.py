@@ -30,6 +30,7 @@ class TesseractOCR(OCRInstance):
         lang: str = "eng",
         psm: int = 11,
         tessdata_dir: str | None = None,
+        tesseract_cmd: str | Path = "tesseract",
     ) -> None:
         """
         Initialization of Tesseract OCR instance
@@ -37,6 +38,7 @@ class TesseractOCR(OCRInstance):
         :param lang: lang parameter used in Tesseract
         :param psm: PSM parameter used in Tesseract
         :param tessdata_dir: directory containing Tesseract traineddata files
+        :param tesseract_cmd: Tesseract executable name or path
         """
         if isinstance(n_threads, int):
             self.n_threads = n_threads
@@ -53,6 +55,11 @@ class TesseractOCR(OCRInstance):
         else:
             raise TypeError(f"Invalid type {type(psm)} for psm argument")
 
+        if isinstance(tesseract_cmd, (str, Path)):
+            self.tesseract_cmd = os.fspath(tesseract_cmd)
+        else:
+            raise TypeError(f"Invalid type {type(tesseract_cmd)} for tesseract_cmd argument")
+
         # Create custom environment
         env = os.environ.copy()
         if tessdata_dir:
@@ -60,16 +67,20 @@ class TesseractOCR(OCRInstance):
         self.env = env
 
         # Check if Tesseract is available
-        cmd_tess = subprocess.run("tesseract --version", env=self.env, shell=True, check=False)  # noqa: S602, S607
+        try:
+            cmd_tess = subprocess.run(  # noqa: S603
+                [self.tesseract_cmd, "--version"], env=self.env, check=False
+            )
+        except OSError as err:
+            raise OSError("Tesseract not found. Check tesseract_cmd and PATH") from err
         if cmd_tess.returncode != 0:
-            raise OSError("Tesseract not found in environment. Check variables and PATH")
+            raise OSError("Tesseract not found. Check tesseract_cmd and PATH")
 
         # Check if requested languages are available
         try:
-            lang_tess = subprocess.check_output(  # noqa: S602
-                "tesseract --list-langs",  # noqa: S607
+            lang_tess = subprocess.check_output(  # noqa: S603
+                [self.tesseract_cmd, "--list-langs"],
                 env=self.env,
-                shell=True,
             ).decode()
             for lng in self.lang.split("+"):
                 if not any(
@@ -91,11 +102,19 @@ class TesseractOCR(OCRInstance):
             cv2.imwrite(tmp_file, image)
 
             # Get hOCR
-            hocr = subprocess.check_output(  # noqa: S602
-                f"tesseract {tmp_file} stdout --psm {self.psm} -l {self.lang} hocr",
+            hocr = subprocess.check_output(  # noqa: S603
+                [
+                    self.tesseract_cmd,
+                    tmp_file,
+                    "stdout",
+                    "--psm",
+                    str(self.psm),
+                    "-l",
+                    self.lang,
+                    "hocr",
+                ],
                 env=self.env,
                 stderr=subprocess.STDOUT,
-                shell=True,
             )
 
         # Remove temporary file

@@ -115,7 +115,8 @@ from img2table.ocr import TesseractOCR
 ocr = TesseractOCR(n_threads=1,
                    lang="eng",
                    psm=11,
-                   tessdata_dir="...")
+                   tessdata_dir="...",
+                   tesseract_cmd="...")
 ```
 
 > <h4>Parameters</h4>
@@ -128,6 +129,8 @@ ocr = TesseractOCR(n_threads=1,
 >    <dd style="font-style: italic;">PSM parameter used in Tesseract, run <code>tesseract --help-psm</code> for details</dd>
 >    <dt>tessdata_dir : str, optional, default <code>None</code></dt>
 >    <dd style="font-style: italic;">Directory containing Tesseract traineddata files. If None, the <code>TESSDATA_PREFIX</code> env variable is used.</dd>
+>    <dt>tesseract_cmd : str or <code>pathlib.Path</code>, optional, default <code>"tesseract"</code></dt>
+>    <dd style="font-style: italic;">Tesseract executable name or path. The default resolves Tesseract from <code>PATH</code>.</dd>
 > </dl>
 
 _Usage of [Tesseract-OCR](https://github.com/tesseract-ocr/tesseract) requires prior installation.
