@@ -5,6 +5,8 @@ processing that supports most common image file formats as well as PDF files.
 
 Thanks to its design, it provides a practical and lighter alternative to Neural Networks based solutions, especially for usage on CPU.
 
+If you want to test it on a PDF or image without installing Python or OCR dependencies locally, you can [try extracting tables from a PDF or image online](https://socialistic.ai/en/skill/img2table-d6a9ff?utm_source=github&utm_medium=readme&utm_campaign=20261209-libreoffice-file-problems-social&utm_content=hyperlink).
+
 ## Table of contents
 
 - [Installation](#installation)
