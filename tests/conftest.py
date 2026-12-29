@@ -4,6 +4,7 @@ import subprocess
 from collections.abc import Iterator, Mapping
 from pathlib import Path
 from typing import Any, NamedTuple
+from unittest.mock import Mock, create_autospec
 
 import azure.cognitiveservices.vision.computervision
 import boto3
@@ -185,11 +186,15 @@ def mock_azure(monkeypatch) -> None:  # noqa: ANN001
 
 @pytest.fixture
 def mock_surya(monkeypatch) -> None:  # noqa: ANN001
-    def mock_run_ocr(*args, **kwargs) -> Any:  # noqa: ANN002, ARG001
-        with (Path(MOCK_DIR) / "surya.pkl").open("rb") as f:
-            return pickle.load(f)
-
+    import surya.detection
+    import surya.foundation
     import surya.recognition
 
-    # Mock surya
-    monkeypatch.setattr(surya.recognition.RecognitionPredictor, "__call__", mock_run_ocr)
+    # Check the installed predictor's call signature without loading model weights.
+    predictor = create_autospec(surya.recognition.RecognitionPredictor)
+    with (Path(MOCK_DIR) / "surya.pkl").open("rb") as f:
+        predictor.return_value.return_value = pickle.load(f)
+
+    monkeypatch.setattr(surya.detection, "DetectionPredictor", Mock())
+    monkeypatch.setattr(surya.foundation, "FoundationPredictor", Mock())
+    monkeypatch.setattr(surya.recognition, "RecognitionPredictor", predictor)

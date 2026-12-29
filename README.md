@@ -233,13 +233,13 @@ At first use, relevant models will be downloaded.
 ```python
 from img2table.ocr import SuryaOCR
 
-ocr = SuryaOCR(langs=["en"])
+ocr = SuryaOCR()
 ```
 
 > <h4>Parameters</h4>
 > <dl>
 >    <dt>langs : list, optional, default <code>["en"]</code></dt>
->    <dd style="font-style: italic;">Lang parameter used in Surya OCR for text extraction</dd>
+>    <dd style="font-style: italic;">Accepted for backwards compatibility. The supported Surya recognizer does not require language hints and ignores this setting.</dd>
 > </dl>
 
 <br>
