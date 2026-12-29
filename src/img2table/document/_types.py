@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import io
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import cached_property
 from pathlib import Path
 from typing import TYPE_CHECKING, overload
@@ -33,10 +33,12 @@ class Document:
     detect_rotation: bool = False
     pages: list[int] | None = None
     ocr_data: OCRData | None = None
+    include_non_table_text: bool = field(default=False, kw_only=True)
 
     def __post_init__(self) -> None:
         validate_src(self.src)
         validate_bool(self.detect_rotation, "detect_rotation")
+        validate_bool(self.include_non_table_text, "include_non_table_text")
         validate_pages(self.pages)
         if self.pages is not None:
             self.pages = sorted(self.pages)
@@ -125,10 +127,7 @@ class Document:
                         )
                     )
 
-        # Reset OCR
-        self.ocr_data = None
-
-        return {
+        extracted = {
             k: [
                 tb.extracted_table(image_width=image_shapes[k][1], image_height=image_shapes[k][0])
                 for tb in v
@@ -136,6 +135,18 @@ class Document:
             ]
             for k, v in tables.items()
         }
+
+        if self.include_non_table_text:
+            for idx, page in enumerate(table_pages):
+                if extracted[page]:
+                    text = self.ocr_data.get_text_outside_tables(
+                        tables=extracted[page], page_number=idx, min_confidence=min_confidence
+                    )
+                    for result in extracted[page]:
+                        result.non_table_text = text
+
+        self.ocr_data = None
+        return extracted
 
     def extract_tables(
         self,
