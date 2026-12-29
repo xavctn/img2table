@@ -502,6 +502,33 @@ doc.to_xlsx(dest=dest,
 > <h4>Returns</h4>
 > If a <code>io.BytesIO</code> buffer is passed as dest arg, it is returned containing xlsx data
 
+#### Continue a table across PDF pages in one worksheet
+
+When you know which tables are continuations, select them from `extract_tables()`
+before writing the workbook. For example, if the first table on each page has the
+same columns, this script appends their rows to one worksheet and skips empty pages.
+
+```python
+import xlsxwriter
+
+from img2table.document import PDF
+
+pages = PDF(src="report.pdf").extract_tables()
+options = {"strings_to_formulas": False, "strings_to_urls": False}
+with xlsxwriter.Workbook("combined.xlsx", options) as workbook:
+    sheet = workbook.add_worksheet("Combined")
+    row_number = 0
+    for tables in pages.values():
+        if not tables:
+            continue
+        for row in tables[0].content.values():
+            sheet.write_row(row_number, 0, [cell.value for cell in row])
+            row_number += 1
+```
+
+This writes a flat grid, including repeated headers and repeated values for merged
+cells. Use `to_xlsx()` for the original merged ranges on separate worksheets.
+
 ## Examples <a name="examples"></a>
 
 Several Jupyter notebooks with examples are available :
