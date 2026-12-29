@@ -15,7 +15,7 @@ class SuryaOCR(OCRInstance):
 
     def __init__(self, langs: list[str] | None = None) -> None:
         """
-        Initialization of SuryaOCR instance
+        Initialize Surya OCR. The langs argument is kept for backwards compatibility.
         """
         try:
             from surya.detection import DetectionPredictor
@@ -42,16 +42,15 @@ class SuryaOCR(OCRInstance):
 
     def of(self, document: Document | MockDocument) -> OCRData | None:
         """
-        Convert docTR Document object to OCRData object
-        :param content: docTR Document object
-        :return: OCRData object corresponding to content
+        Extract text lines from the document using Surya.
+        :param document: document with page images
+        :return: OCRData for the detected lines, or None if there are none
         """
         from PIL import Image
 
         # Get OCR of all images
         content = self.rec_predictor(
             images=[Image.fromarray(img) for img in document.images],
-            langs=self.langs,  # ty:ignore[unknown-argument]
             det_predictor=self.det_predictor,
         )
 
