@@ -192,7 +192,8 @@ ocr = EasyOCR(lang=["en"],
 from img2table.ocr import DocTR
 
 ocr = DocTR(detect_language=False,
-            kw={"kwarg": kw_value, ...})
+            kw={"det_arch": "db_resnet50"},
+            device="cpu")
 ```
 
 > <h4>Parameters</h4>
@@ -201,6 +202,8 @@ ocr = DocTR(detect_language=False,
 >    <dd style="font-style: italic;">Parameter indicating if language prediction is run on the document</dd>
 >    <dt>kw : dict, optional, default <code>None</code></dt>
 >    <dd style="font-style: italic;">Dictionary containing additional keyword arguments passed to the docTR <code>ocr_predictor</code> method.</dd>
+>    <dt>device : str, optional, default <code>None</code></dt>
+>    <dd style="font-style: italic;">PyTorch device for the predictor, e.g. <code>"cpu"</code> or <code>"cuda:0"</code>. If omitted, the predictor stays on its default device.</dd>
 > </dl>
 </details>
 
