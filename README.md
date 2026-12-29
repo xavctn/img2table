@@ -15,6 +15,7 @@ Thanks to its design, it provides a practical and lighter alternative to Neural 
     - [PDF](#pdf-doc)
   - [Supported OCRs](#ocr)
   - [Table extraction](#table-extract)
+  - [One CSV file per PDF table](#csv)
   - [Excel export](#xlsx)
 - [Examples](#examples)
 - [FYI / Caveats](#fyi)
@@ -413,7 +414,7 @@ output = [ExtractedTable(...), ExtractedTable(...), ...]
 
 <h5 style="color:grey">PDF</h5>
 
-`extract_tables` method from the `PDF` class returns an `OrderedDict` object with page indexes as keys and lists of `ExtractedTable` objects.
+The `extract_tables` method of the `PDF` class returns a dictionary with zero-based page indexes as keys and lists of `ExtractedTable` objects as values.
 
 ```Python
 output = {
@@ -423,6 +424,38 @@ output = {
     last_page: [ExtractedTable(...), ...]
 }
 ```
+
+### One CSV file per PDF table <a name="csv"></a>
+
+Save this script as `extract.py` next to a PDF named `report.pdf` with selectable text.
+It writes each table to the `tables` folder next to the script, skipping pages without tables.
+
+```python
+import csv
+from pathlib import Path
+
+from img2table.document import PDF
+
+folder = Path(__file__).resolve().parent
+output = folder / "tables"
+output.mkdir(exist_ok=True)
+
+pdf = PDF(src=folder / "report.pdf")
+for page, tables in pdf.extract_tables().items():
+    for number, table in enumerate(tables, start=1):
+        path = output / f"page_{page + 1}_table_{number}.csv"
+        with path.open("w", encoding="utf-8", newline="") as file:
+            writer = csv.writer(file)
+            for row in table.content.values():
+                writer.writerow(cell.value for cell in row)
+        print(path)
+```
+
+From that folder, run `python extract.py` after installation. On Windows, you can run
+`py -m pip install img2table` followed by `py extract.py` in Command Prompt.
+The first table on the first page goes to `tables/page_1_table_1.csv`. Running the script
+again replaces files with the same names. For a scanned PDF, pass a configured
+[OCR instance](#ocr) to `pdf.extract_tables(ocr=ocr)` to fill in the cell values.
 
 ### Excel export <a name="xlsx"></a>
 
