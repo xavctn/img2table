@@ -13,9 +13,11 @@ class DocTR(OCRInstance):
     DocTR instance
     """
 
-    def __init__(self, detect_language: bool = False, kw: dict | None = None) -> None:
+    def __init__(
+        self, detect_language: bool = False, kw: dict | None = None, device: str | None = None
+    ) -> None:
         """
-        Initialization of EasyOCR instance
+        Initialize docTR and optionally move the predictor to a PyTorch device.
         """
         try:
             from doctr.models import ocr_predictor
@@ -30,6 +32,8 @@ class DocTR(OCRInstance):
         kw["pretrained"] = kw.get("pretrained") if kw.get("pretrained") is not None else True
 
         self.model = ocr_predictor(**kw)
+        if device is not None:
+            self.model = self.model.to(device)
 
     def of(self, document: Document | MockDocument) -> OCRData | None:
         """
