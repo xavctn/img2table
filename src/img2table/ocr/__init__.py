@@ -1,3 +1,4 @@
+from img2table.ocr._types import OCRData, OCRInstance
 from img2table.ocr.aws_textract import TextractOCR
 from img2table.ocr.azure import AzureOCR
 from img2table.ocr.doctr import DocTR
@@ -12,6 +13,8 @@ __all__ = [
     "AzureOCR",
     "DocTR",
     "EasyOCR",
+    "OCRData",
+    "OCRInstance",
     "PaddleOCR",
     "RapidOCR",
     "SuryaOCR",
