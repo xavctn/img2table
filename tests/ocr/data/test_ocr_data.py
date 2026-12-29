@@ -23,6 +23,36 @@ def test_get_text_cell() -> None:
     assert result == "Use these data to create\nChecklist for a Data Table."
 
 
+def test_cell_line_fragments() -> None:
+    def word(text: str, left: int, top: int, right: int, parent: str) -> dict:
+        return {
+            "id": text,
+            "parent": parent,
+            "value": text,
+            "confidence": 99,
+            "x1": left,
+            "y1": top,
+            "x2": right,
+            "y2": top + 20,
+        }
+
+    # Independently positioned PDF text runs can have slightly different baselines.
+    words = [
+        word("years", 134, 11, 180, "right"),
+        word("26", 100, 11, 130, "right"),
+        word("From", 5, 15, 40, "left"),
+        word("18", 45, 15, 65, "left"),
+        word("to", 73, 9, 91, "middle"),
+        word("Next", 5, 34, 43, "below"),
+        word("stacked", 5, 42, 43, "stacked"),
+        word("column", 205, 10, 260, "right"),
+    ]
+    table = Table([Row([Cell(0, 0, 200, 60), Cell(200, 0, 300, 60)])])
+    result = OCRData(records={0: words}).get_text_table(table)
+    assert result.rows[0].cells[0].content == "From 18 to 26 years\nNext\nstacked"
+    assert result.rows[0].cells[1].content == "column"
+
+
 def test_get_text_table() -> None:
     ocr_data = read_ocr_data("test_data/ocr.csv")
 

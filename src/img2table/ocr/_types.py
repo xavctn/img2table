@@ -84,6 +84,32 @@ class OCRData:
         text_lines = self._group_words_by_parent(words=words_contained)
         return "\n".join(text_lines).strip() or None
 
+    @staticmethod
+    def _cell_text(lines: list[dict[str, Any]]) -> str:
+        """Order side-by-side fragments of the same visual line from left to right."""
+        if len(lines) == 1:
+            return lines[0]["value"]
+
+        rows: list[list[dict[str, Any]]] = []
+        for line in sorted(lines, key=lambda part: (part["y1"], part["x1"])):
+            if rows:
+                # Compare to the first fragment to avoid chaining into the next line.
+                row = rows[-1]
+                first = row[0]
+                overlap = min(first["y2"], line["y2"]) - line["y1"]
+                height = max(first["y2"] - first["y1"], line["y2"] - line["y1"])
+                if overlap > 0.5 * height and all(
+                    line["x2"] <= part["x1"] or part["x2"] <= line["x1"] for part in row
+                ):
+                    row.append(line)
+                    continue
+            rows.append([line])
+
+        return "\n".join(
+            " ".join(part["value"] for part in sorted(row, key=lambda part: part["x1"]))
+            for row in rows
+        ).strip()
+
     def get_text_table(
         self, table: Table, page_number: int | None = None, min_confidence: int = 50
     ) -> Table:
@@ -159,6 +185,8 @@ class OCRData:
                 {
                     "x1": min(word["x1"] for word in words_line),
                     "y1": min(word["y1"] for word in words_line),
+                    "x2": max(word["x2"] for word in words_line),
+                    "y2": max(word["y2"] for word in words_line),
                     "value": " ".join(
                         str(word["value"]) for word in sorted(words_line, key=lambda wrd: wrd["x1"])
                     ).strip(),
@@ -167,9 +195,7 @@ class OCRData:
 
         # Assign text to each cell
         for (row, col), lines in cell_lines.items():
-            sorted_lines = sorted(lines, key=lambda line: (line["y1"], line["x1"]))
-            text = "\n".join(line["value"] for line in sorted_lines).strip()
-            table.rows[row].cells[col].content = text or None
+            table.rows[row].cells[col].content = self._cell_text(lines) or None
 
         return table
 
