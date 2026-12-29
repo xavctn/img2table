@@ -15,6 +15,7 @@ Thanks to its design, it provides a practical and lighter alternative to Neural 
     - [PDF](#pdf-doc)
   - [Supported OCRs](#ocr)
   - [Table extraction](#table-extract)
+  - [One CSV file per PDF table](#csv)
   - [Excel export](#xlsx)
 - [Examples](#examples)
 - [FYI / Caveats](#fyi)
@@ -413,7 +414,7 @@ output = [ExtractedTable(...), ExtractedTable(...), ...]
 
 <h5 style="color:grey">PDF</h5>
 
-`extract_tables` method from the `PDF` class returns an `OrderedDict` object with page indexes as keys and lists of `ExtractedTable` objects.
+The `extract_tables` method of the `PDF` class returns a dictionary with zero-based page indexes as keys and lists of `ExtractedTable` objects as values.
 
 ```Python
 output = {
@@ -423,6 +424,38 @@ output = {
     last_page: [ExtractedTable(...), ...]
 }
 ```
+
+### One CSV file per PDF table <a name="csv"></a>
+
+Save this script as `extract.py` next to a PDF named `report.pdf` with selectable text.
+It writes each table to the `tables` folder next to the script, skipping pages without tables.
+
+```python
+import csv
+from pathlib import Path
+
+from img2table.document import PDF
+
+folder = Path(__file__).resolve().parent
+output = folder / "tables"
+output.mkdir(exist_ok=True)
+
+pdf = PDF(src=folder / "report.pdf")
+for page, tables in pdf.extract_tables().items():
+    for number, table in enumerate(tables, start=1):
+        path = output / f"page_{page + 1}_table_{number}.csv"
+        with path.open("w", encoding="utf-8", newline="") as file:
+            writer = csv.writer(file)
+            for row in table.content.values():
+                writer.writerow(cell.value for cell in row)
+        print(path)
+```
+
+From that folder, run `python extract.py` after installation. On Windows, you can run
+`py -m pip install img2table` followed by `py extract.py` in Command Prompt.
+The first table on the first page goes to `tables/page_1_table_1.csv`. Running the script
+again replaces files with the same names. For a scanned PDF, pass a configured
+[OCR instance](#ocr) to `pdf.extract_tables(ocr=ocr)` to fill in the cell values.
 
 ### Excel export <a name="xlsx"></a>
 
@@ -468,6 +501,33 @@ doc.to_xlsx(dest=dest,
 > </dl>
 > <h4>Returns</h4>
 > If a <code>io.BytesIO</code> buffer is passed as dest arg, it is returned containing xlsx data
+
+#### Continue a table across PDF pages in one worksheet
+
+When you know which tables are continuations, select them from `extract_tables()`
+before writing the workbook. For example, if the first table on each page has the
+same columns, this script appends their rows to one worksheet and skips empty pages.
+
+```python
+import xlsxwriter
+
+from img2table.document import PDF
+
+pages = PDF(src="report.pdf").extract_tables()
+options = {"strings_to_formulas": False, "strings_to_urls": False}
+with xlsxwriter.Workbook("combined.xlsx", options) as workbook:
+    sheet = workbook.add_worksheet("Combined")
+    row_number = 0
+    for tables in pages.values():
+        if not tables:
+            continue
+        for row in tables[0].content.values():
+            sheet.write_row(row_number, 0, [cell.value for cell in row])
+            row_number += 1
+```
+
+This writes a flat grid, including repeated headers and repeated values for merged
+cells. Use `to_xlsx()` for the original merged ranges on separate worksheets.
 
 ## Examples <a name="examples"></a>
 
