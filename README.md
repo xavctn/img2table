@@ -105,6 +105,9 @@ PDF pages are converted to images with a 200 DPI for table identification.
 `img2table` provides an interface for several OCR services and tools in order to parse table content.<br>
 If possible (i.e for native PDF), PDF text will be extracted directly from the file and the OCR service/tool will not be called.
 
+For a custom model, see [Writing an OCR adapter](/examples/Custom_OCR.md).
+The example also shows how to count the page images that would reach an OCR service before sending them.
+
 <details>
 <summary>Tesseract<a name="tesseract"></a></summary>
 <br>

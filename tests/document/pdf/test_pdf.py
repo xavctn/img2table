@@ -1,10 +1,12 @@
 from io import BytesIO
 from pathlib import Path
+from unittest.mock import Mock
 
 import pytest
 
 from img2table._validation import ValidationError
 from img2table.document.pdf import PDF
+from img2table.ocr import OCRInstance
 from img2table.tables.extraction import BBox
 
 
@@ -79,6 +81,22 @@ def test_pdf_tables() -> None:
     assert result[1][1].title == "Example of Data Table 4"
     assert result[1][1].bbox == BBox(x1=236, y1=672, x2=1452, y2=972)
     assert (len(result[1][1].content), len(result[1][1].content[0])) == (5, 4)
+
+
+def test_ocr_page_count() -> None:
+    ocr = Mock(spec=OCRInstance)
+    ocr.of.return_value = None
+
+    # Native text covers the four tables without calling the adapter.
+    tables = PDF(src="test_data/test.pdf").extract_tables(ocr=ocr)
+    assert [len(page) for page in tables.values()] == [2, 2]
+    ocr.of.assert_not_called()
+
+    # With native text disabled, both tables on a page share one image.
+    pdf = PDF(src="test_data/test.pdf", pdf_text_extraction=False)
+    pdf.extract_tables(ocr=ocr)
+    ocr.of.assert_called_once()
+    assert len(ocr.of.call_args.kwargs["document"].images) == 2
 
 
 def test_pdf_tables_parallel() -> None:

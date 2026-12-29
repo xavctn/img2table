@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 
 from img2table._validation import ValidationError
-from img2table.ocr._types import OCRData
+from img2table.ocr import OCRData
 from img2table.tables.types import Cell, Row, Table
 from tests.ocr_data_utils import read_ocr_data
 
