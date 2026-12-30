@@ -85,6 +85,20 @@ class OCRData:
         return "\n".join(text_lines).strip() or None
 
     @staticmethod
+    def _side_by_side(left: dict[str, Any], right: dict[str, Any]) -> bool:
+        overlap = min(left["x2"], right["x2"]) - max(left["x1"], right["x1"])
+        if overlap <= 0:
+            return True
+        # Glyph bounds can overhang the adjoining run by a few pixels. Limit the
+        # tolerance by both dimensions so narrow or stacked runs stay separate.
+        return overlap <= 0.2 * min(
+            left["x2"] - left["x1"],
+            right["x2"] - right["x1"],
+            left["y2"] - left["y1"],
+            right["y2"] - right["y1"],
+        )
+
+    @staticmethod
     def _cell_text(lines: list[dict[str, Any]]) -> str:
         """Order side-by-side fragments of the same visual line from left to right."""
         if len(lines) == 1:
@@ -99,7 +113,7 @@ class OCRData:
                 overlap = min(first["y2"], line["y2"]) - line["y1"]
                 height = max(first["y2"] - first["y1"], line["y2"] - line["y1"])
                 if overlap > 0.5 * height and all(
-                    line["x2"] <= part["x1"] or part["x2"] <= line["x1"] for part in row
+                    OCRData._side_by_side(line, part) for part in row
                 ):
                     row.append(line)
                     continue

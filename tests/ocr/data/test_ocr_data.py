@@ -23,7 +23,8 @@ def test_get_text_cell() -> None:
     assert result == "Use these data to create\nChecklist for a Data Table."
 
 
-def test_cell_line_fragments() -> None:
+@pytest.mark.parametrize("middle_left", [73, 62])
+def test_cell_line_fragments(middle_left: int) -> None:
     def word(text: str, left: int, top: int, right: int, parent: str) -> dict:
         return {
             "id": text,
@@ -42,7 +43,8 @@ def test_cell_line_fragments() -> None:
         word("26", 100, 11, 130, "right"),
         word("From", 5, 15, 40, "left"),
         word("18", 45, 15, 65, "left"),
-        word("to", 73, 9, 91, "middle"),
+        # In the second case the glyph bounds of "18" and "to" overlap by 3 pixels.
+        word("to", middle_left, 9, 91, "middle"),
         word("Next", 5, 34, 43, "below"),
         word("stacked", 5, 42, 43, "stacked"),
         word("column", 205, 10, 260, "right"),
