@@ -260,7 +260,11 @@ def build_worksheet(
         else:
             # Get all rectangles
             for cell_span in create_all_rectangles(cell_positions=c):
-                # Case of merged cells
+                # Splitting an irregular merge can leave a single cell. XlsxWriter
+                # ignores merge_range() for these, so write the value directly.
+                if cell_span.rowspan == cell_span.colspan == 1:
+                    sheet.write(cell_span.top_row, cell_span.col_left, cell_span.value, cell_fmt)
+                    continue
                 sheet.merge_range(
                     cell_span.top_row,
                     cell_span.col_left,

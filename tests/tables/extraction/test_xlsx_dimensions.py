@@ -53,6 +53,23 @@ def test_merged_grid_scales_both_axes() -> None:
     assert [sheet.row_dimensions[r].height for r in (1, 2)] == [408.75, 30]
 
 
+@pytest.mark.parametrize("preserve", [False, True])
+def test_irregular_merge_keeps_single_cell_remainder(preserve: bool) -> None:
+    shared = Cell(0, 0, 210, 120, "Area")
+    rows = [Row([shared, shared]), Row([shared, Cell(70, 40, 210, 120, "B")])]
+    table = Table(rows).extracted_table(image_width=210, image_height=120)
+    pdf = PDF(src=b"")
+    with patch.object(pdf, "extract_tables", return_value={0: [table]}):
+        result = pdf.to_xlsx(BytesIO(), preserve_cell_dimensions=preserve)
+
+    sheet = load_workbook(result)["Page 1 - Table 1"]
+    assert {str(r) for r in sheet.merged_cells.ranges} == {"A1:B1"}
+    assert list(sheet.values) == [("Area", None), ("Area", "B")]
+    if preserve:
+        assert sheet.column_dimensions["A"].width == pytest.approx(10)
+        assert [sheet.row_dimensions[r].height for r in (1, 2)] == [30, 60]
+
+
 def test_validate_preserve_cell_dimensions() -> None:
     with pytest.raises(ValidationError, match="preserve_cell_dimensions"):
         PDF(src=b"").to_xlsx(BytesIO(), preserve_cell_dimensions=1)  # ty:ignore[no-matching-overload]
