@@ -1,7 +1,10 @@
 from __future__ import annotations
 
+from collections import defaultdict
 from dataclasses import dataclass
 from html import escape
+from itertools import pairwise
+from statistics import median
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -205,32 +208,73 @@ def build_html(table: ExtractedTable) -> str:
     return BeautifulSoup(table_html, "html.parser").prettify().strip()
 
 
+def _grid_sizes(edges: dict[int, list[int]]) -> dict[int, float]:
+    """Estimate grid lines from their observed positions, sharing any fully merged spans."""
+    lines = [(index, median(edges[index])) for index in sorted(edges)]
+    return {
+        index: (end - start) / (right - left)
+        for (left, start), (right, end) in pairwise(lines)
+        for index in range(left, right)
+    }
+
+
+def _set_cell_dimensions(sheet: Worksheet, groups: list[list[CellPosition]]) -> None:
+    x_edges: dict[int, list[int]] = defaultdict(list)
+    y_edges: dict[int, list[int]] = defaultdict(list)
+    for positions in groups:
+        # A merged cell only supplies evidence for the outside edges of its span.
+        bbox = positions[0].cell.bbox
+        x_edges[min(p.col for p in positions)].append(bbox.x1)
+        x_edges[max(p.col for p in positions) + 1].append(bbox.x2)
+        y_edges[min(p.row for p in positions)].append(bbox.y1)
+        y_edges[max(p.row for p in positions) + 1].append(bbox.y2)
+
+    widths, heights = _grid_sizes(x_edges), _grid_sizes(y_edges)
+    # Scale both axes together to fit Excel's 255 character and 409 point limits.
+    scale = max(1, max(widths.values(), default=0) / 1790, max(heights.values(), default=0) / 545)
+    for col, width in widths.items():
+        sheet.set_column_pixels(col, col, max(1, round(width / scale)))
+    for row, height in heights.items():
+        sheet.set_row_pixels(row, max(1, round(height / scale)))
+
+
 def build_worksheet(
-    table: ExtractedTable, sheet: Worksheet, cell_fmt: Format | None = None
+    table: ExtractedTable,
+    sheet: Worksheet,
+    cell_fmt: Format | None = None,
+    preserve_cell_dimensions: bool = False,
 ) -> None:
     """
     Populate xlsx worksheet with table data
     :param table: ExtractedTable instance
     :param sheet: xlsxwriter Worksheet
     :param cell_fmt: xlsxwriter cell format
+    :param preserve_cell_dimensions: use detected grid dimensions instead of autofitting text
     """
     # Write all cells to sheet
-    for c in group_cell_positions(table=table):
+    groups = group_cell_positions(table=table)
+    for c in groups:
         if len(c) == 1:
             cell_pos = c[0]
             sheet.write(cell_pos.row, cell_pos.col, cell_pos.cell.value, cell_fmt)
         else:
             # Get all rectangles
             for cell_span in create_all_rectangles(cell_positions=c):
-                # Case of merged cells
+                # Splitting an irregular merge can leave a single cell. XlsxWriter
+                # ignores merge_range() for these, so write the value directly.
+                if cell_span.rowspan == cell_span.colspan == 1:
+                    sheet.write(cell_span.top_row, cell_span.col_left, cell_span.value, cell_fmt)
+                    continue
                 sheet.merge_range(
-                    first_row=cell_span.top_row,
-                    first_col=cell_span.col_left,
-                    last_row=cell_span.bottom_row,
-                    last_col=cell_span.col_right,
+                    cell_span.top_row,
+                    cell_span.col_left,
+                    cell_span.bottom_row,
+                    cell_span.col_right,
                     data=cell_span.value,
                     cell_format=cell_fmt,
                 )
 
-    # Autofit worksheet
-    sheet.autofit()
+    if preserve_cell_dimensions:
+        _set_cell_dimensions(sheet=sheet, groups=groups)
+    else:
+        sheet.autofit()

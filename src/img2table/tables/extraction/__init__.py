@@ -82,13 +82,24 @@ class ExtractedTable:
         """
         return build_html(self)
 
-    def _to_worksheet(self, sheet: Worksheet, cell_fmt: Format | None = None) -> None:
+    def _to_worksheet(
+        self,
+        sheet: Worksheet,
+        cell_fmt: Format | None = None,
+        preserve_cell_dimensions: bool = False,
+    ) -> None:
         """
         Populate xlsx worksheet with table data
         :param sheet: xlsxwriter Worksheet
         :param cell_fmt: xlsxwriter cell format
+        :param preserve_cell_dimensions: use detected grid dimensions instead of autofitting text
         """
-        build_worksheet(table=self, sheet=sheet, cell_fmt=cell_fmt)
+        build_worksheet(
+            table=self,
+            sheet=sheet,
+            cell_fmt=cell_fmt,
+            preserve_cell_dimensions=preserve_cell_dimensions,
+        )
 
     def html_repr(self, title: str | None = None) -> str:
         """

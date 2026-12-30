@@ -446,7 +446,8 @@ doc.to_xlsx(dest=dest,
             implicit_columns=False,
             borderless_tables=False,
             min_confidence=50,
-            max_workers=1)
+            max_workers=1,
+            preserve_cell_dimensions=False)
 ```
 
 > <h4>Parameters</h4>
@@ -465,6 +466,8 @@ doc.to_xlsx(dest=dest,
 >    <dd style="font-style: italic;">Minimum confidence level from OCR in order to process text, from 0 (worst) to 99 (best)</dd>
 >    <dt>max_workers : int, optional, default <code>1</code></dt>
 >    <dd style="font-style: italic;">Number of concurrent workers used for table extraction. Mainly useful for multi-page PDFs.</dd>
+>    <dt>preserve_cell_dimensions : bool, optional, default <code>False</code></dt>
+>    <dd style="font-style: italic;">Set to <code>True</code> to size rows and columns from the detected cell boundaries instead of fitting the text. Fully merged spans are divided evenly where no internal boundary is visible. Oversized tables are scaled down proportionally to fit Excel's row and column size limits. Font sizes do not change, so some text may be clipped.</dd>
 > </dl>
 > <h4>Returns</h4>
 > If a <code>io.BytesIO</code> buffer is passed as dest arg, it is returned containing xlsx data

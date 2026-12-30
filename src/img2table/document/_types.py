@@ -193,6 +193,8 @@ class Document:
         implicit_columns: bool = False,
         borderless_tables: bool = False,
         min_confidence: int = 50,
+        max_workers: int = 1,
+        preserve_cell_dimensions: bool = False,
     ) -> None: ...
     @overload
     def to_xlsx(
@@ -203,6 +205,8 @@ class Document:
         implicit_columns: bool = False,
         borderless_tables: bool = False,
         min_confidence: int = 50,
+        max_workers: int = 1,
+        preserve_cell_dimensions: bool = False,
     ) -> io.BytesIO: ...
 
     def to_xlsx(
@@ -214,6 +218,7 @@ class Document:
         borderless_tables: bool = False,
         min_confidence: int = 50,
         max_workers: int = 1,
+        preserve_cell_dimensions: bool = False,
     ) -> io.BytesIO | None:
         """
         Create xlsx file containing all extracted tables from document
@@ -224,9 +229,12 @@ class Document:
         :param borderless_tables: boolean indicating if borderless tables should be detected
         :param min_confidence: minimum confidence level from OCR in order to process text, from 0 (worst) to 99 (best)
         :param max_workers: number of concurrent workers used for table extraction
+        :param preserve_cell_dimensions: use detected grid dimensions instead of autofitting text
         :return: if a buffer is passed as dest arg, it is returned containing xlsx data
         """
         import xlsxwriter
+
+        validate_bool(preserve_cell_dimensions, "preserve_cell_dimensions")
 
         # Extract tables
         extracted_tables = self.extract_tables(
@@ -257,7 +265,11 @@ class Document:
                 sheet = workbook.add_worksheet(name=f"Page {page + 1} - Table {idx + 1}")
 
                 # Populate worksheet
-                table._to_worksheet(sheet=sheet, cell_fmt=cell_format)
+                table._to_worksheet(
+                    sheet=sheet,
+                    cell_fmt=cell_format,
+                    preserve_cell_dimensions=preserve_cell_dimensions,
+                )
 
         # Close workbook
         workbook.close()
