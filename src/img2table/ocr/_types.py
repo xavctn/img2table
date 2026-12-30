@@ -10,6 +10,7 @@ from img2table._validation import validate_ocr_records
 
 if TYPE_CHECKING:
     from img2table.document._types import Document, MockDocument
+    from img2table.tables.extraction import ExtractedTable
     from img2table.tables.types import Cell, Table
 
 
@@ -53,6 +54,28 @@ class OCRData:
 
         return [line["value"] for line in sorted(lines, key=lambda line: (line["y1"], line["x1"]))]
 
+    @staticmethod
+    def _inside_box(word: OCRRecord, bounds: tuple[int, int, int, int]) -> bool:
+        x1, y1, x2, y2 = bounds
+        width = min(x2, word["x2"]) - max(x1, word["x1"])
+        height = min(y2, word["y2"]) - max(y1, word["y1"])
+        area = (word["x2"] - word["x1"]) * (word["y2"] - word["y1"])
+        return width > 0 and height > 0 and width * height > 0.5 * area
+
+    def get_text_outside_tables(
+        self, tables: list[ExtractedTable], page_number: int, min_confidence: int
+    ) -> str | None:
+        """Collect words outside all extracted table boxes on one OCR page."""
+        boxes = [(t.bbox.x1, t.bbox.y1, t.bbox.x2, t.bbox.y2) for t in tables]
+        words = [
+            word
+            for word in self.records.get(page_number, [])
+            if word["value"]
+            and word["confidence"] >= min_confidence
+            and not any(self._inside_box(word, box) for box in boxes)
+        ]
+        return "\n".join(self._group_words_by_parent(words)).strip() or None
+
     def get_text_cell(
         self,
         cell: Cell,
@@ -69,16 +92,13 @@ class OCRData:
         :return: text contained in cell
         """
         # Get cell bbox coordinates
-        x1, y1, x2, y2 = cell.bbox(margin=margin)
+        bounds = cell.bbox(margin=margin)
 
         # Get contained words
         words_contained = [
             word
             for word in self.records.get(page_number or 0, [])
-            if word["confidence"] >= min_confidence
-            and (x_overlap := max(0, min(x2, word["x2"]) - max(x1, word["x1"]))) > 0
-            and (y_overlap := max(0, min(y2, word["y2"]) - max(y1, word["y1"]))) > 0
-            and x_overlap * y_overlap > 0.5 * (word["x2"] - word["x1"]) * (word["y2"] - word["y1"])
+            if word["confidence"] >= min_confidence and self._inside_box(word, bounds)
         ]
 
         text_lines = self._group_words_by_parent(words=words_contained)

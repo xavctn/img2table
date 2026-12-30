@@ -64,6 +64,8 @@ image = Image(src,
 >    <dd style="font-style: italic;">Image source</dd>
 >    <dt>detect_rotation : bool, optional, default <code>False</code></dt>
 >    <dd style="font-style: italic;">Detect and correct skew/rotation of the image</dd>
+>    <dt>include_non_table_text : bool, optional, default <code>False</code></dt>
+>    <dd style="font-style: italic;">Include recognized text outside the detected tables in each result.</dd>
 > </dl>
 > <br>
 > The implemented method to handle skewed/rotated images supports skew angles up to 45° and is
@@ -94,6 +96,8 @@ pdf = PDF(src,
 >    <dd style="font-style: italic;">Detect and correct skew/rotation of extracted images from the PDF</dd>
 >    <dt>pdf_text_extraction : bool, optional, default <code>True</code></dt>
 >    <dd style="font-style: italic;">Extract text from the PDF file for native PDFs</dd>
+>    <dt>include_non_table_text : bool, optional, default <code>False</code></dt>
+>    <dd style="font-style: italic;">Include recognized text outside all tables on the same page in each result.</dd>
 > </dl>
 
 PDF pages are converted to images with a 200 DPI for table identification.
@@ -371,6 +375,8 @@ The [`ExtractedTable`](/src/img2table/tables/extraction/__init__.py#L58) class i
 >    <dd style="font-style: italic;">Table bounding box, with absolute coordinates and normalized coordinates available via <code>bbox.relative</code></dd>
 >    <dt>title : str</dt>
 >    <dd style="font-style: italic;">Extracted title of the table</dd>
+>    <dt>non_table_text : str or <code>None</code></dt>
+>    <dd style="font-style: italic;">Text outside the table boxes on this page, if requested and available. This can include table titles.</dd>
 >    <dt>content : <code>OrderedDict</code></dt>
 >    <dd style="font-style: italic;">Dict with row indexes as keys and list of <code>TableCell</code> objects as values</dd>
 >    <dt>df : <code>pd.DataFrame</code></dt>
@@ -380,6 +386,22 @@ The [`ExtractedTable`](/src/img2table/tables/extraction/__init__.py#L58) class i
 > </dl>
 
 <br>
+
+To read invoice details around tables, enable `include_non_table_text` on the document.
+All tables on the same page share this text, so read it once per page.
+
+```python
+from img2table.document import PDF
+
+doc = PDF(src="invoice.pdf", include_non_table_text=True)
+for page, tables in doc.extract_tables().items():
+    if tables:
+        print(page + 1, tables[0].non_table_text)
+```
+
+This reuses the native PDF text or OCR results from extraction and respects `min_confidence`.
+Words with more than half their area inside any returned table box are excluded.
+Images and scanned PDFs need an OCR instance. Pages without tables produce no additional output.
 
 In order to access bounding boxes at the cell level, you can use the following code snippet :
 

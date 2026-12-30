@@ -59,6 +59,7 @@ class ExtractedTable:
     bbox: BBox
     title: str | None
     content: OrderedDict[int, list[TableCell]]
+    non_table_text: str | None = None
 
     @property
     def df(self) -> pd.DataFrame:
