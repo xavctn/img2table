@@ -1,9 +1,10 @@
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import pytest
 
 from img2table._validation import ValidationError
 from img2table.document import PDF
+from img2table.ocr import DocTR
 from img2table.ocr._types import OCRInstance
 from img2table.ocr.pdf import PdfOCR
 
@@ -39,6 +40,24 @@ def test_non_table_text_reuses_ocr() -> None:
     ocr.of.assert_called_once()
     assert "Graph 2" in (tables[1][0].non_table_text or "")
     assert pdf.ocr_data is None
+
+
+def test_non_table_text_keeps_separate_doctr_blocks() -> None:
+    def block(value: str, x: float, y: float) -> Mock:
+        word = Mock(value=value, confidence=0.95, geometry=((x, y), (x + 0.2, y + 0.1)))
+        return Mock(lines=[Mock(words=[word])])
+
+    # Both blocks start with line zero. The footer is further left than the header.
+    blocks = [block("Invoice", 0.6, 0.1), block("Footer", 0.1, 0.8)]
+    models = Mock()
+    page = Mock(dimensions=(100, 100), blocks=blocks)
+    models.ocr_predictor.return_value.return_value.pages = [page]
+    with patch.dict("sys.modules", {"doctr.models": models}):
+        data = DocTR().of(document=Mock(spec=PDF, images=[Mock()]))
+
+    assert data is not None
+    text = data.get_text_outside_tables(tables=[], page_number=0, min_confidence=50)
+    assert text == "Invoice\nFooter"
 
 
 def test_non_table_text_opt_in() -> None:

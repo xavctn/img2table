@@ -46,8 +46,10 @@ class DocTR(OCRInstance):
         for page_id, page in enumerate(content.pages):
             dimensions = page.dimensions
             word_id = 0
+            # Parents identify lines across the whole page, including separate blocks.
+            line_id = 0
             for block in page.blocks:
-                for line_id, line in enumerate(block.lines):
+                for line in block.lines:
                     for word in line.words:
                         word_id += 1
                         dict_word = {
@@ -62,5 +64,6 @@ class DocTR(OCRInstance):
                         }
 
                         records.setdefault(page_id, []).append(dict_word)
+                    line_id += 1
 
         return OCRData(records=records) if records else None
